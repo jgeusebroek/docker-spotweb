@@ -60,10 +60,15 @@ To enable automatic retrieval from within the container, use the `SPOTWEB_CRON_R
 
     -e 'SPOTWEB_CRON_RETRIEVE=*/15 * * * *'
 
-
 ### Updates
 
-The container will try to auto-update the database when a newer version is released.
+The container will try to auto-update the database when a newer container is released and installed.
+
+Database upgrades run when a database configuration is available. If an upgrade fails, the error is logged and the web interface remains available for setup or troubleshooting. View Apache errors and database upgrade output with `docker logs <container>`.
+
+HTTP access logging is disabled by default; requests are discarded rather than written to log files. Set `APACHE_ACCESS_LOG=true` to include access logs in `docker logs`, for example with `-e APACHE_ACCESS_LOG=true` in `docker run`.
+
+Apache runs in the foreground as the main container process. Internal cron jobs run in the background when enabled. Their output, including errors, is discarded by default. Set `SPOTWEB_CRON_LOG=true` to send scheduled job output and errors to `docker logs`. This setting does not affect whether the jobs run.
 
 ### Docker compose
 
@@ -78,7 +83,7 @@ When this all is finished, restart spotweb using `docker-compose restart`. You s
 ### Environment variables
 | Variable | Function |
 | --- | --- |
-| `TZ` | The timezone the server is running in. Defaults to `Europe/Amsterdam`. |
+| `TZ` | Timezone for PHP and internal cron jobs. Defaults to `Europe/Amsterdam`. |
 | `SPOTWEB_DB_TYPE` | Database type. Use `pdo_mysql` for MySQL. |
 | `SPOTWEB_DB_HOST` | The database hostname / IP. |
 | `SPOTWEB_DB_PORT` | The database port. Optional. |
@@ -87,7 +92,9 @@ When this all is finished, restart spotweb using `docker-compose restart`. You s
 | `SPOTWEB_DB_PASS` | The database server password. |
 | `SPOTWEB_CRON_RETRIEVE` | Cron schedule for article retrieval. E.g. `*/15 * * * *` for every fifteen minutes.|
 | `SPOTWEB_CRON_CACHE_CHECK` | Cron schedule for article cache sanity check. E.g. `10 */1 * * *` for 10 minutes after every hour. |
+| `SPOTWEB_CRON_LOG` | Set to `true` to send cron job output and errors to Docker. Defaults to `false`. |
 | `WEBSERVER_PORT` | Change the webserver port (for when you can't use port mapping with host network for example)|
+| `APACHE_ACCESS_LOG` | Set to `true` to send HTTP access logs to Docker. Defaults to `false`. Apache errors remain logged. |
 
 ## License
 
