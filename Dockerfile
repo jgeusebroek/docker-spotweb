@@ -1,41 +1,63 @@
-FROM ubuntu:26.04
-LABEL Author="Jeroen Geusebroek <me@jeroengeusebroek.nl>"
+# syntax=docker/dockerfile:1
 
-ENV DEBIAN_FRONTEND="noninteractive" \
-    TERM="xterm" \
-    APTLIST="apache2 php8.5 php8.5-curl php8.5-gd php8.5-gmp php8.5-mysql php8.5-pgsql php8.5-xml php8.5-xmlrpc php8.5-mbstring php8.5-zip git-core cron wget jq locales"
+FROM ubuntu:26.04 AS source
 
-RUN echo "force-unsafe-io" > /etc/dpkg/dpkg.cfg.d/02apt-speedup &&\
-    echo "Acquire::http {No-Cache=True;};" > /etc/apt/apt.conf.d/no-cache && \
-    apt-get -q update && \
-    apt -qy install software-properties-common && \
-    apt-get -qy dist-upgrade && \
-    apt-get install -qy $APTLIST && \
-    a2enmod headers && \
-    locale-gen --no-purge nl_NL.UTF-8 en_US.UTF-8 && \
-    \
-    # Cleanup
-    apt-get -y autoremove && \
-    apt-get -y clean && \
-    rm -rf /var/lib/apt/lists/* && \
-    rm -r /var/www/html && \
-    rm -rf /tmp/*
+ARG SPOTWEB_REF=develop
 
-RUN git clone --no-checkout -b develop --depth 1 --single-branch https://github.com/spotweb/spotweb.git /var/www/spotweb
-RUN cd /var/www/spotweb; git config core.symlinks false && git checkout
-RUN rm -rf /var/www/spotweb/.git && chmod -R 775 /var/www/spotweb && chown -R www-data:www-data /var/www/spotweb
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+        git \
+    && rm -rf /var/lib/apt/lists/*
 
-COPY ./entrypoint.sh /entrypoint.sh
-RUN chmod u+x /entrypoint.sh
+# Keep Git and its dependencies out of the runtime image.
+RUN git clone --no-checkout --depth 1 --single-branch \
+        --branch "$SPOTWEB_REF" https://github.com/spotweb/spotweb.git /src/spotweb \
+    && git -C /src/spotweb config core.symlinks false \
+    && git -C /src/spotweb checkout \
+    && rm -rf /src/spotweb/.git \
+    && chmod -R 775 /src/spotweb
 
+FROM ubuntu:26.04 AS runtime
+
+LABEL org.opencontainers.image.authors="Jeroen Geusebroek <me@jeroengeusebroek.nl>" \
+      org.opencontainers.image.title="Spotweb" \
+      org.opencontainers.image.description="Spotweb with Apache and PHP on Ubuntu 26.04"
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        apache2 \
+        ca-certificates \
+        cron \
+        jq \
+        libapache2-mod-php8.5 \
+        locales \
+        php8.5-cli \
+        php8.5-curl \
+        php8.5-gd \
+        php8.5-gmp \
+        php8.5-mbstring \
+        php8.5-mysql \
+        php8.5-pgsql \
+        php8.5-xml \
+        php8.5-xmlrpc \
+        php8.5-zip \
+        tzdata \
+        wget \
+    && a2enmod headers \
+    && locale-gen --no-purge nl_NL.UTF-8 en_US.UTF-8 \
+    && mkdir -p /config \
+    && rm -rf /var/lib/apt/lists/* /var/www/html
+
+COPY --from=source --chown=www-data:www-data /src/spotweb/ /var/www/spotweb/
+COPY --chmod=755 entrypoint.sh /entrypoint.sh
 COPY files/000-default.conf /etc/apache2/sites-enabled/000-default.conf
+COPY files/001-htaccess.conf /tmp/001-htaccess.conf
 
-# Add caching and compression config to .htaccess
-COPY files/001-htaccess.conf .
-RUN cat /001-htaccess.conf >> /var/www/spotweb/.htaccess
-RUN rm /001-htaccess.conf
+RUN cat /tmp/001-htaccess.conf >> /var/www/spotweb/.htaccess \
+    && rm /tmp/001-htaccess.conf
 
-VOLUME [ "/config" ]
+VOLUME ["/config"]
 
 EXPOSE 80
 
