@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM ubuntu:26.04 AS source
+FROM --platform=$BUILDPLATFORM ubuntu:26.04 AS source
 
 ARG SPOTWEB_REF=develop
 
@@ -44,7 +44,7 @@ RUN apt-get update \
         php8.5-zip \
         tzdata \
         wget \
-    && a2enmod headers \
+    && a2enmod headers rewrite expires deflate \
     && locale-gen --no-purge nl_NL.UTF-8 en_US.UTF-8 \
     && mkdir -p /config \
     && rm -rf /var/lib/apt/lists/* /var/www/html
@@ -52,10 +52,9 @@ RUN apt-get update \
 COPY --from=source --chown=www-data:www-data /src/spotweb/ /var/www/spotweb/
 COPY --chmod=755 entrypoint.sh /entrypoint.sh
 COPY files/000-default.conf /etc/apache2/sites-enabled/000-default.conf
-COPY files/001-htaccess.conf /tmp/001-htaccess.conf
 
-RUN cat /tmp/001-htaccess.conf >> /var/www/spotweb/.htaccess \
-    && rm /tmp/001-htaccess.conf
+RUN --mount=type=bind,source=files/001-htaccess.conf,target=/tmp/001-htaccess.conf \
+    cat /tmp/001-htaccess.conf >> /var/www/spotweb/.htaccess
 
 VOLUME ["/config"]
 
