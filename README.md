@@ -70,6 +70,10 @@ HTTP access logging is disabled by default; requests are discarded rather than w
 
 Apache runs in the foreground as the main container process. Internal cron jobs run in the background when enabled. Their output, including errors, is discarded by default. Set `SPOTWEB_CRON_LOG=true` to send scheduled job output and errors to `docker logs`. This setting does not affect whether the jobs run.
 
+### Local patches
+
+To test upstream pull requests or carry local fixes without maintaining a custom image, mount `.patch` files (`-p1` format relative to `/var/www/spotweb`) into `/patches` (for example `-v /path/to/patches:/patches:ro`). On startup, each `/patches/*.patch` file is validated cumulatively in a temporary staging copy as `www-data` (so multi-commit PR `.patch` files also verify cleanly): already-applied patches are kept as-is, cleanly matching patches are applied before `upgrade-db.php` runs, and patches that no longer fit after an upstream update log a warning and are skipped without blocking startup.
+
 ### Docker compose
 
 An example `docker-compose.yml` is included. Create your base directory and edit the environment variables to suit your needs. After the initial run (`docker-compose up -d`) you will need to remove the `<base_dir>/spotweb/dbsettings.inc.php` because otherwise the install process won't proceed. Don't worry, your settings won't be lost.
