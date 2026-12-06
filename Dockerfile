@@ -36,6 +36,7 @@ RUN apt-get update \
         php8.5-curl \
         php8.5-gd \
         php8.5-gmp \
+        php8.5-intl \
         php8.5-mbstring \
         php8.5-mysql \
         php8.5-pgsql \
