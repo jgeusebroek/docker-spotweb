@@ -42,7 +42,7 @@ When you are done, exit the container (CTRL/CMD-c) and configure the permanent r
 		-e 'SPOTWEB_DB_PASS=spotweb' \
 		jgeusebroek/spotweb
 
-Please NOTE that the volume is optional. Only necessary when you have special configuration settings.
+Mounting `/config` persists `ownsettings.php`, `dbsettings.inc.php`, and Spotweb's on-disk file cache (`/config/cache`, linked to `/var/www/spotweb/cache` unless `/var/www/spotweb/cache` is mounted separately) so cached images, NZBs, and metadata files stay in sync with the `cache` database table across container updates.
 The database port is also optional. If omitted it will use the standard port for MySQL / PostgreSQL.
 
 You should now be able to reach the spotweb interface on port 80.
