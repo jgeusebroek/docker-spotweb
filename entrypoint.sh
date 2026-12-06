@@ -10,6 +10,19 @@ touch /config/ownsettings.php
 chown www-data:www-data /config/ownsettings.php
 ln -sfn /config/ownsettings.php /var/www/spotweb/ownsettings.php
 
+# Persist Spotweb's on-disk cache in /config/cache unless /var/www/spotweb/cache is mounted separately.
+if mountpoint -q /var/www/spotweb/cache 2>/dev/null; then
+    chown www-data:www-data /var/www/spotweb/cache
+else
+    mkdir -p /config/cache
+    chown www-data:www-data /config/cache
+    if [[ -d /var/www/spotweb/cache && ! -L /var/www/spotweb/cache ]]; then
+        cp -a /var/www/spotweb/cache/. /config/cache/
+        rm -rf /var/www/spotweb/cache
+    fi
+    ln -sfn /config/cache /var/www/spotweb/cache
+fi
+
 ## Create database configuration if all required environment variables are set.
 if [[ -n ${SPOTWEB_DB_TYPE:-} && -n ${SPOTWEB_DB_HOST:-} && -n ${SPOTWEB_DB_NAME:-} && -n ${SPOTWEB_DB_USER:-} ]]; then
     echo "Creating database configuration"
