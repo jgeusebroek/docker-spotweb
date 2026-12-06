@@ -68,9 +68,15 @@ if [[ ! -f /usr/share/zoneinfo/$TZ || $TZ == *..* || $TZ == /* ]]; then
     echo "ERROR: Invalid time zone: $TZ" >&2
     exit 1
 fi
+
 echo "Setting time zone to $TZ"
 ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime
-printf '%s\n' "$TZ" > /etc/timezone
+
+# The host may mount /etc/timezone read-only.
+if [[ -w /etc/timezone ]]; then
+    printf '%s\n' "$TZ" > /etc/timezone
+fi
+
 for conf_dir in /etc/php/8.*/*/conf.d; do
     printf 'date.timezone = "%s"\n' "$TZ" > "$conf_dir/99-spotweb.ini"
 done
