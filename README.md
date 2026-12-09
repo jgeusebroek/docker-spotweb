@@ -45,6 +45,8 @@ When you are done, exit the container (CTRL/CMD-c) and configure the permanent r
 Mounting `/config` persists `ownsettings.php`, `dbsettings.inc.php`, and Spotweb's on-disk file cache (`/config/cache`, linked to `/var/www/spotweb/cache` unless `/var/www/spotweb/cache` is mounted separately) so cached images, NZBs, and metadata files stay in sync with the `cache` database table across container updates.
 The database port is also optional. If omitted it will use the standard port for MySQL / PostgreSQL.
 
+Set `PUID` and `PGID` (for example, `-e PUID=1000 -e PGID=1000`) to match the host user and group that should own Spotweb's files. Apache and internal cron jobs use this identity. At every startup, existing files under `/config` and `/var/www/spotweb`, including the cache, are assigned to this user and group. Omitted or empty values use the image's default UID/GID (`33:33`), so removing the variables also restores ownership of existing files to these defaults.
+
 You should now be able to reach the spotweb interface on port 80.
 
 ### Automatic retrieval of new spots
@@ -84,6 +86,8 @@ When this all is finished, restart spotweb using `docker-compose restart`. You s
 | Variable | Function |
 | --- | --- |
 | `TZ` | Timezone for PHP and internal cron jobs. Defaults to `Europe/Amsterdam`. |
+| `PUID` | Numeric UID for the `www-data` user. Defaults to `33`. |
+| `PGID` | Numeric GID for the `www-data` group. Defaults to `33`. |
 | `SPOTWEB_DB_TYPE` | Database type. Use `pdo_mysql` for MySQL. |
 | `SPOTWEB_DB_HOST` | The database hostname / IP. |
 | `SPOTWEB_DB_PORT` | The database port. Optional. |

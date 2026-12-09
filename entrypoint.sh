@@ -1,7 +1,32 @@
 #!/bin/bash
 set -eo pipefail
 
+# Use the default identity when overrides are removed. Apache and cron
+# both use www-data, so changing this account keeps their permissions aligned.
+PUID=${PUID:-33}
+PGID=${PGID:-33}
+
+for variable in PUID PGID; do
+    value=${!variable}
+    if [[ -n $value && ! $value =~ ^[0-9]+$ ]]; then
+        echo "ERROR: $variable must be a numeric UID/GID." >&2
+        exit 1
+    fi
+done
+
+if [[ -n ${PGID:-} && ${PGID} != "$(id -g www-data)" ]]; then
+    groupmod -o -g "$PGID" www-data
+fi
+
+if [[ -n ${PUID:-} && ${PUID} != "$(id -u www-data)" ]]; then
+    usermod -o -u "$PUID" www-data
+fi
+
 mkdir -p /config
+
+# Also restore ownership when switching back to the default UID/GID.
+# Include existing cache entries and files from earlier container versions.
+chown -R www-data:www-data /var/www/spotweb /config
 
 if [[ ! -e /config/ownsettings.php && -f /var/www/spotweb/ownsettings.php ]]; then
     cp /var/www/spotweb/ownsettings.php /config/ownsettings.php
