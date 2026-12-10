@@ -32,6 +32,7 @@ RUN apt-get update \
         jq \
         libapache2-mod-php8.5 \
         locales \
+        patch \
         php8.5-cli \
         php8.5-curl \
         php8.5-gd \

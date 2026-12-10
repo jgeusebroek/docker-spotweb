@@ -122,6 +122,54 @@ fi
 
 printf 'Listen %s\n' "$WEBSERVER_PORT" > /etc/apache2/ports.conf
 
+# Apply optional user-supplied patches from /patches/*.patch before running upgrades or starting Apache.
+shopt -s nullglob
+patch_files=(/patches/*.patch)
+shopt -u nullglob
+if (( ${#patch_files[@]} > 0 )); then
+    for patch_file in "${patch_files[@]}"; do
+        patch_name=$(basename "$patch_file")
+        stage_dir=$(mktemp -d)
+        chmod 755 "$stage_dir"
+        mkdir -p "$stage_dir/rev" "$stage_dir/fwd"
+        tar -C /var/www/spotweb --exclude='./cache' --exclude='./ownsettings.php' --exclude='./dbsettings.inc.php' -cf - . | tar -C "$stage_dir/rev" -xf -
+        cp -a "$stage_dir/rev/." "$stage_dir/fwd/"
+        chown -R www-data:www-data "$stage_dir/rev" "$stage_dir/fwd"
+        php -r '
+            $raw = str_replace("\r\n", "\n", (string) file_get_contents($argv[1]));
+            if (preg_match("/^diff --git /m", $raw)) {
+                $parts = preg_split("/(?=^diff --git )/m", $raw, -1, PREG_SPLIT_NO_EMPTY);
+                $diffs = [];
+                foreach ($parts as $p) {
+                    if (str_starts_with($p, "diff --git ")) {
+                        $diffs[] = preg_replace("/\n(?:-- \n|\n*From [0-9a-f]{40} )[\s\S]*\z/", "\n", $p);
+                    }
+                }
+            } else {
+                $parts = preg_split("/(?=^--- [^\n]+\n\+\+\+ )/m", $raw, -1, PREG_SPLIT_NO_EMPTY);
+                $diffs = [];
+                foreach ($parts as $p) {
+                    if (str_starts_with($p, "--- ")) {
+                        $diffs[] = $p;
+                    }
+                }
+            }
+            file_put_contents($argv[2], $raw);
+            file_put_contents($argv[3], $diffs ? implode("", array_reverse($diffs)) : $raw);
+        ' -- "$patch_file" "$stage_dir/forward.patch" "$stage_dir/reversed.patch"
+
+        if [[ -s "$stage_dir/reversed.patch" ]] && runuser -u www-data -- patch -d "$stage_dir/rev" -p1 -R -s -f -r /dev/null --no-backup-if-mismatch < "$stage_dir/reversed.patch" >/dev/null 2>&1; then
+            echo "Patch $patch_name: already applied"
+        elif [[ -s "$stage_dir/forward.patch" ]] && runuser -u www-data -- patch -d "$stage_dir/fwd" -p1 -s -f -r /dev/null --no-backup-if-mismatch < "$stage_dir/forward.patch" >/dev/null 2>&1; then
+            runuser -u www-data -- patch -d /var/www/spotweb -p1 -s -f -r /dev/null --no-backup-if-mismatch < "$stage_dir/forward.patch"
+            echo "Patch $patch_name: applied"
+        else
+            echo "WARNING: Patch $patch_name does not apply cleanly to this Spotweb version, skipping." >&2
+        fi
+        rm -rf "$stage_dir"
+    done
+fi
+
 # Run
 if [[ -f /config/dbsettings.inc.php ]]; then
     echo "Running database upgrade"
