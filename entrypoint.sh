@@ -125,7 +125,7 @@ printf 'Listen %s\n' "$WEBSERVER_PORT" > /etc/apache2/ports.conf
 # Run
 if [[ -f /config/dbsettings.inc.php ]]; then
     echo "Running database upgrade"
-    if ! php /var/www/spotweb/bin/upgrade-db.php; then
+    if ! runuser -u www-data -- php /var/www/spotweb/bin/upgrade-db.php; then
         # A new database may still need the web installer; keep it accessible.
         echo "WARNING: Database upgrade failed; check the output above and the database configuration." >&2
     fi
