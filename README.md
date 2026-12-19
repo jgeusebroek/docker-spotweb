@@ -1,4 +1,4 @@
-[![](https://img.shields.io/docker/pulls/jgeusebroek/spotweb.svg)](https://hub.docker.com/r/jgeusebroek/spotweb/)
+[![](https://img.shields.io/docker/pulls/jgeusebroek/spotweb.svg)](https://hub.docker.com/r/jgeusebroek/spotweb/) [![Docker build](https://github.com/jgeusebroek/docker-spotweb/actions/workflows/docker.yml/badge.svg)](https://github.com/jgeusebroek/docker-spotweb/actions/workflows/docker.yml)
 
 # Docker Spotweb image
 
