@@ -47,6 +47,8 @@ The database port is also optional. If omitted it will use the standard port for
 
 Set `PUID` and `PGID` (for example, `-e PUID=1000 -e PGID=1000`) to match the host user and group that should own Spotweb's files. Apache and internal cron jobs use this identity. At every startup, existing files under `/config` and `/var/www/spotweb`, including the cache, are assigned to this user and group. Omitted or empty values use the image's default UID/GID (`33:33`), so removing the variables also restores ownership of existing files to these defaults.
 
+Set `SPOTWEB_SKIP_CHOWN=true` (for example, `-e SPOTWEB_SKIP_CHOWN=true`) to skip this recursive ownership change and speed up startup with a large cache. It defaults to `false`, so recursive `chown` remains enabled. When skipping it, ensure existing files already have the correct ownership and permissions for the configured `PUID` and `PGID`. Disable this option when changing or removing `PUID` or `PGID` to apply the new ownership. Individual ownership changes for configuration files and the cache directory still run.
+
 You should now be able to reach the spotweb interface on port 80.
 
 ### Automatic retrieval of new spots
@@ -88,6 +90,7 @@ When this all is finished, restart spotweb using `docker-compose restart`. You s
 | `TZ` | Timezone for PHP and internal cron jobs. Defaults to `Europe/Amsterdam`. |
 | `PUID` | Numeric UID for the `www-data` user. Defaults to `33`. |
 | `PGID` | Numeric GID for the `www-data` group. Defaults to `33`. |
+| `SPOTWEB_SKIP_CHOWN` | Set to `true` to skip recursive ownership changes at startup. Defaults to `false`. Existing files must already have the correct ownership and permissions. |
 | `SPOTWEB_DB_TYPE` | Database type. Use `pdo_mysql` for MySQL. |
 | `SPOTWEB_DB_HOST` | The database hostname / IP. |
 | `SPOTWEB_DB_PORT` | The database port. Optional. |

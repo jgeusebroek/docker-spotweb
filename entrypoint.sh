@@ -26,7 +26,9 @@ mkdir -p /config
 
 # Also restore ownership when switching back to the default UID/GID.
 # Include existing cache entries and files from earlier container versions.
-chown -R www-data:www-data /var/www/spotweb /config
+if [[ ${SPOTWEB_SKIP_CHOWN:-false} != true ]]; then
+    chown -R www-data:www-data /var/www/spotweb /config
+fi
 
 if [[ ! -e /config/ownsettings.php && -f /var/www/spotweb/ownsettings.php ]]; then
     cp /var/www/spotweb/ownsettings.php /config/ownsettings.php
